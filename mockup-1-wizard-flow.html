@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Critical Asset — Equipment Onboarding Wizard</title>
+<style>
+  :root {
+    --primary: #0e7c86;
+    --primary-light: #12a3af;
+    --primary-dark: #095960;
+    --primary-bg: #e8f6f7;
+    --accent: #f59e0b;
+    --accent-light: #fef3c7;
+    --success: #10b981;
+    --success-bg: #d1fae5;
+    --danger: #ef4444;
+    --danger-bg: #fee2e2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.06);
+    --shadow: 0 2px 8px rgba(0,0,0,.08);
+    --shadow-md: 0 4px 16px rgba(0,0,0,.1);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,.12);
+    --transition: .25s cubic-bezier(.4,0,.2,1);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-800);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  /* ── Header ── */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%);
+    color: #fff;
+    padding: 24px 32px;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    z-index: 10;
+  }
+  .app-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+  .app-header .subtitle { font-size: 13px; opacity: .8; margin-top: 2px; font-weight: 400; }
+  .header-row { display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; }
+  .header-logo { display: flex; align-items: center; gap: 12px; }
+  .header-logo svg { flex-shrink: 0; }
+
+  /* ── Progress Bar ── */
+  .progress-wrapper {
+    background: #fff;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 20px 32px;
+    position: sticky; top: 0; z-index: 9;
+    box-shadow: var(--shadow-sm);
+  }
+  .progress-inner { max-width: 1200px; margin: 0 auto; }
+  .progress-steps { display: flex; align-items: center; justify-content: space-between; position: relative; }
+  .progress-steps::before {
+    content: ''; position: absolute; top: 18px; left: 40px; right: 40px;
+    height: 3px; background: var(--gray-200); border-radius: 2px; z-index: 0;
+  }
+  .progress-fill {
+    position: absolute; top: 18px; left: 40px; height: 3px;
+    background: var(--primary); border-radius: 2px; z-index: 1;
+    transition: width var(--transition);
+  }
+  .step-indicator {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    position: relative; z-index: 2; cursor: pointer; background: transparent; border: none;
+    font-family: inherit; padding: 0;
+  }
+  .step-circle {
+    width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 14px; border: 3px solid var(--gray-300);
+    background: #fff; color: var(--gray-400); transition: all var(--transition);
+  }
+  .step-indicator.active .step-circle { border-color: var(--primary); background: var(--primary); color: #fff; transform: scale(1.1); }
+  .step-indicator.completed .step-circle { border-color: var(--success); background: var(--success); color: #fff; }
+  .step-indicator.completed .step-circle::after { content: '\2713'; }
+  .step-label { font-size: 12px; font-weight: 500; color: var(--gray-400); transition: color var(--transition); white-space: nowrap; }
+  .step-indicator.active .step-label { color: var(--primary); font-weight: 600; }
+  .step-indicator.completed .step-label { color: var(--success); }
+
+  /* ── Main Content ── */
+  .main-content { max-width: 1200px; margin: 0 auto; padding: 28px 32px 100px; }
+  .wizard-step { display: none; animation: fadeIn .35s ease; }
+  .wizard-step.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .step-title { font-size: 22px; font-weight: 700; color: var(--gray-900); margin-bottom: 4px; }
+  .step-desc { font-size: 14px; color: var(--gray-500); margin-bottom: 24px; }
+
+  /* ── Footer Nav ── */
+  .nav-footer {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+    border-top: 1px solid var(--gray-200); padding: 14px 32px;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,.05); z-index: 10;
+  }
+  .nav-footer-inner { max-width: 1200px; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 10px 22px;
+    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+    border: none; transition: all var(--transition); font-family: inherit;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(14,124,134,.3); }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-secondary { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-300); }
+  .btn-secondary:hover { background: var(--gray-200); }
+  .btn-success { background: var(--success); color: #fff; box-shadow: 0 2px 8px rgba(16,185,129,.3); }
+  .btn-success:hover { background: #0ea572; }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  .btn-icon { padding: 6px 10px; }
+  .btn:disabled { opacity: .4; pointer-events: none; }
+
+  /* ── AI Badge ── */
+  .ai-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff;
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+    letter-spacing: .3px; text-transform: uppercase; white-space: nowrap;
+  }
+  .ai-badge svg { width: 10px; height: 10px; }
+  .confidence-bar { height: 4px; border-radius: 2px; background: var(--gray-200); width: 50px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+  .confidence-fill { height: 100%; border-radius: 2px; background: var(--success); }
+  .confidence-text { font-size: 11px; color: var(--gray-500); margin-left: 4px; }
+
+  /* ── Step 1: Upload ── */
+  .drop-zone {
+    border: 2px dashed var(--gray-300); border-radius: var(--radius); padding: 60px 30px;
+    text-align: center; cursor: pointer; transition: all var(--transition);
+    background: var(--gray-50);
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--primary); background: var(--primary-bg);
+  }
+  .drop-zone svg { margin-bottom: 12px; color: var(--gray-400); }
+  .drop-zone h3 { font-size: 16px; color: var(--gray-700); margin-bottom: 4px; }
+  .drop-zone p { font-size: 13px; color: var(--gray-400); }
+  .file-list { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .file-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: #fff; border: 1px solid var(--gray-200); border-radius: 8px;
+    transition: all var(--transition);
+  }
+  .file-thumb {
+    width: 48px; height: 48px; border-radius: 6px; background: var(--gray-200);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .file-info { flex: 1; }
+  .file-name { font-size: 14px; font-weight: 500; color: var(--gray-800); }
+  .file-meta { font-size: 12px; color: var(--gray-400); }
+  .file-status { font-size: 12px; font-weight: 600; color: var(--success); display: flex; align-items: center; gap: 4px; }
+  .processing-spinner {
+    width: 16px; height: 16px; border: 2px solid var(--gray-200); border-top-color: var(--primary);
+    border-radius: 50%; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Step 2: Review Assets ── */
+  .asset-toolbar {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .asset-toolbar .count { font-size: 14px; color: var(--gray-500); }
+  .asset-toolbar .count strong { color: var(--gray-800); }
+  .bulk-actions { display: flex; gap: 8px; }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .asset-card {
+    background: #fff; border: 2px solid var(--gray-200); border-radius: var(--radius);
+    overflow: hidden; transition: all var(--transition); position: relative;
+  }
+  .asset-card:hover { box-shadow: var(--shadow-md); border-color: var(--gray-300); }
+  .asset-card.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(14,124,134,.15); }
+  .card-select {
+    position: absolute; top: 12px; left: 12px; z-index: 2;
+    width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer;
+  }
+  .card-header { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; }
+  .card-thumb {
+    width: 64px; height: 64px; border-radius: 8px; background: var(--gray-100);
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+    flex-shrink: 0; overflow: hidden;
+  }
+  .card-title-area { flex: 1; min-width: 0; padding-left: 12px; }
+  .card-title-area h4 { font-size: 15px; font-weight: 600; color: var(--gray-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-title-area .card-subtitle { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+  .card-body { padding: 0 16px 16px; }
+  .field-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .field-label { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .5px; width: 80px; flex-shrink: 0; }
+  .field-value {
+    flex: 1; font-size: 13px; padding: 6px 10px; border: 1px solid var(--gray-200);
+    border-radius: 6px; background: var(--gray-50); color: var(--gray-800); font-family: inherit;
+    transition: border-color var(--transition);
+  }
+  .field-value:focus { outline: none; border-color: var(--primary); background: #fff; }
+  select.field-value { cursor: pointer; appearance: auto; }
+  .field-ai {
+    flex-shrink: 0;
+  }
+
+  /* ── Step 3: Assign Locations ── */
+  .location-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; min-height: 480px; }
+  @media (max-width: 800px) { .location-layout { grid-template-columns: 1fr; } }
+  .location-tree-panel {
+    background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
+    padding: 16px; overflow-y: auto; max-height: 540px;
+  }
+  .location-tree-panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--gray-800); }
+  .tree-node { padding-left: 0; }
+  .tree-item {
+    display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 6px;
+    font-size: 13px; cursor: pointer; transition: background var(--transition); user-select: none;
+    color: var(--gray-700);
+  }
+  .tree-item:hover { background: var(--gray-100); }
+  .tree-item.active { background: var(--primary-bg); color: var(--primary-dark); font-weight: 600; }
+  .tree-item.drop-target { background: var(--primary-bg); outline: 2px dashed var(--primary); }
+  .tree-icon { font-size: 14px; width: 20px; text-align: center; flex-shrink: 0; }
+  .tree-toggle { width: 16px; text-align: center; font-size: 10px; cursor: pointer; color: var(--gray-400); flex-shrink: 0; }
+  .tree-children { padding-left: 20px; }
+  .tree-badge {
+    margin-left: auto; background: var(--primary-bg); color: var(--primary);
+    font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 10px;
+  }
+
+  .unassigned-panel {
+    background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 16px;
+  }
+  .unassigned-panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--gray-800); }
+  .asset-chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+    background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px;
+    font-size: 13px; cursor: grab; transition: all var(--transition); margin: 4px;
+    user-select: none;
+  }
+  .asset-chip:hover { border-color: var(--primary); background: var(--primary-bg); }
+  .asset-chip.dragging { opacity: .5; }
+  .asset-chip .chip-icon { font-size: 16px; }
+  .asset-chip .chip-label { font-weight: 500; color: var(--gray-700); }
+  .asset-chip .chip-loc { font-size: 11px; color: var(--gray-400); }
+
+  .assigned-group { margin-top: 16px; padding: 12px; background: var(--success-bg); border-radius: 8px; }
+  .assigned-group h4 { font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 8px; }
+  .assigned-group .asset-chip { background: #fff; }
+
+  .loc-dropdown-inline {
+    font-size: 12px; padding: 3px 6px; border: 1px solid var(--gray-300); border-radius: 4px;
+    font-family: inherit; margin-left: 8px;
+  }
+
+  /* ── Step 4: Fed-From Connections ── */
+  .connection-builder-wrap {
+    background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
+    padding: 20px; position: relative; min-height: 500px;
+  }
+  .connection-instructions {
+    background: var(--primary-bg); border: 1px solid #b5e0e3; border-radius: 8px;
+    padding: 12px 16px; margin-bottom: 20px; font-size: 13px; color: var(--primary-dark);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .connection-canvas-area { position: relative; min-height: 420px; }
+  .conn-svg {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 1;
+  }
+  .conn-node {
+    position: absolute; display: flex; flex-direction: column; align-items: center;
+    padding: 14px 18px; background: #fff; border: 2px solid var(--gray-300);
+    border-radius: var(--radius); cursor: pointer; transition: all var(--transition);
+    z-index: 2; min-width: 140px; text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .conn-node:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+  .conn-node.source-mode { border-color: var(--primary); background: var(--primary-bg); }
+  .conn-node.valid-target { border-color: var(--success); background: var(--success-bg); animation: pulse 1.5s infinite; }
+  .conn-node.invalid-target { opacity: .35; pointer-events: none; }
+  .conn-node.connected-source { border-color: var(--accent); }
+  .conn-node .node-icon { font-size: 24px; margin-bottom: 4px; }
+  .conn-node .node-name { font-size: 12px; font-weight: 600; color: var(--gray-800); }
+  .conn-node .node-type { font-size: 10px; color: var(--gray-500); }
+  .conn-node .node-fed-label {
+    font-size: 10px; color: var(--primary); font-weight: 600; margin-top: 4px;
+    background: var(--primary-bg); padding: 1px 6px; border-radius: 4px;
+  }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.3); } 50% { box-shadow: 0 0 0 8px rgba(16,185,129,0); } }
+
+  .connection-legend {
+    display: flex; gap: 20px; margin-top: 16px; font-size: 12px; color: var(--gray-500);
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid; }
+
+  /* ── Step 5: Summary ── */
+  .summary-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
+    padding: 16px 20px; text-align: center;
+  }
+  .stat-card .stat-num { font-size: 28px; font-weight: 800; color: var(--primary); }
+  .stat-card .stat-label { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+  .summary-table-wrap {
+    background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .summary-table th {
+    background: var(--gray-50); text-align: left; padding: 12px 16px; font-weight: 600;
+    color: var(--gray-600); border-bottom: 2px solid var(--gray-200); font-size: 12px;
+    text-transform: uppercase; letter-spacing: .4px;
+  }
+  .summary-table td {
+    padding: 12px 16px; border-bottom: 1px solid var(--gray-100); vertical-align: middle;
+  }
+  .summary-table tr:hover td { background: var(--gray-50); }
+  .summary-table .approve-cell { text-align: center; }
+  .approve-btn {
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: none; transition: all var(--transition); font-family: inherit;
+  }
+  .approve-btn.pending { background: var(--accent-light); color: #92400e; }
+  .approve-btn.approved { background: var(--success-bg); color: #065f46; }
+  .loc-tag { font-size: 11px; background: var(--gray-100); padding: 2px 8px; border-radius: 4px; color: var(--gray-600); }
+  .conn-tag { font-size: 11px; background: var(--primary-bg); padding: 2px 8px; border-radius: 4px; color: var(--primary-dark); }
+
+  /* ── Util ── */
+  .hidden { display: none !important; }
+  .text-center { text-align: center; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-16 { margin-bottom: 16px; }
+  .mt-16 { margin-top: 16px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .app-header { padding: 16px; }
+    .main-content { padding: 16px 16px 100px; }
+    .card-grid { grid-template-columns: 1fr; }
+    .progress-steps { gap: 0; }
+    .step-label { font-size: 10px; }
+    .summary-table { font-size: 12px; }
+    .summary-table th, .summary-table td { padding: 8px 10px; }
+  }
+
+  /* Overlay for approval confirmation */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeIn .2s ease;
+  }
+  .overlay-box {
+    background: #fff; border-radius: 16px; padding: 32px; max-width: 420px; width: 90%;
+    text-align: center; box-shadow: var(--shadow-lg);
+  }
+  .overlay-box .check-circle {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--success-bg);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+    font-size: 32px; color: var(--success);
+  }
+  .overlay-box h2 { font-size: 20px; margin-bottom: 8px; color: var(--gray-900); }
+  .overlay-box p { font-size: 14px; color: var(--gray-500); margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header class="app-header">
+  <div class="header-row">
+    <div class="header-logo">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="rgba(255,255,255,.15)"/><path d="M8 16 L16 8 L24 16 L16 24Z" fill="#fff" opacity=".9"/><circle cx="16" cy="16" r="4" fill="rgba(14,124,134,.8)"/></svg>
+      <div>
+        <h1>Critical Asset &mdash; Equipment Onboarding</h1>
+        <div class="subtitle">Mockup 1: Step-by-Step Wizard with AI Assist</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════ PROGRESS BAR ═══════════ -->
+<div class="progress-wrapper">
+  <div class="progress-inner">
+    <div class="progress-steps">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      <button class="step-indicator active" data-step="0" onclick="goToStep(0)">
+        <div class="step-circle">1</div>
+        <div class="step-label">Upload</div>
+      </button>
+      <button class="step-indicator" data-step="1" onclick="goToStep(1)">
+        <div class="step-circle">2</div>
+        <div class="step-label">Review Assets</div>
+      </button>
+      <button class="step-indicator" data-step="2" onclick="goToStep(2)">
+        <div class="step-circle">3</div>
+        <div class="step-label">Assign Locations</div>
+      </button>
+      <button class="step-indicator" data-step="3" onclick="goToStep(3)">
+        <div class="step-circle">4</div>
+        <div class="step-label">Fed-From</div>
+      </button>
+      <button class="step-indicator" data-step="4" onclick="goToStep(4)">
+        <div class="step-circle">5</div>
+        <div class="step-label">Summary</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ WIZARD STEPS ═══════════ -->
+<main class="main-content">
+
+  <!-- ────── STEP 1: UPLOAD ────── -->
+  <section class="wizard-step active" id="step0">
+    <h2 class="step-title">Upload Equipment Data</h2>
+    <p class="step-desc">Drag & drop photos, nameplate images, or equipment documents. Our AI will automatically extract asset details.</p>
+
+    <div class="drop-zone" id="dropZone" onclick="simulateUpload()" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="event.preventDefault(); this.classList.remove('drag-over'); simulateUpload()">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <h3>Drop files here or click to browse</h3>
+      <p>Supports JPG, PNG, PDF, CSV &mdash; up to 50 MB each</p>
+    </div>
+
+    <div class="file-list" id="fileList"></div>
+  </section>
+
+  <!-- ────── STEP 2: REVIEW ASSETS ────── -->
+  <section class="wizard-step" id="step1">
+    <h2 class="step-title">Review AI-Extracted Assets</h2>
+    <p class="step-desc">Our AI identified <strong>6 assets</strong> from your uploads. Review and edit details below.</p>
+
+    <div class="asset-toolbar">
+      <div class="count"><strong id="selectedCount">0</strong> of 6 selected</div>
+      <div class="bulk-actions">
+        <button class="btn btn-sm btn-secondary" onclick="selectAllCards()">Select All</button>
+        <button class="btn btn-sm btn-secondary" onclick="deselectAllCards()">Deselect All</button>
+      </div>
+    </div>
+
+    <div class="card-grid" id="cardGrid"></div>
+  </section>
+
+  <!-- ────── STEP 3: ASSIGN LOCATIONS ────── -->
+  <section class="wizard-step" id="step2">
+    <h2 class="step-title">Assign Locations</h2>
+    <p class="step-desc">Drag assets onto locations in the tree, or use the dropdown to assign them. AI has suggested locations based on equipment type.</p>
+
+    <div class="location-layout">
+      <div class="location-tree-panel" id="locationTree"></div>
+      <div class="unassigned-panel" id="assetAssignPanel"></div>
+    </div>
+  </section>
+
+  <!-- ────── STEP 4: FED-FROM CONNECTIONS ────── -->
+  <section class="wizard-step" id="step3">
+    <h2 class="step-title">Fed-From Connections</h2>
+    <p class="step-desc">Define upstream power/supply relationships. Click an asset, then click its upstream source to create a connection.</p>
+
+    <div class="connection-builder-wrap">
+      <div class="connection-instructions">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span id="connInstructions">Click an asset to select it, then click a valid upstream source to create a connection.</span>
+      </div>
+      <div class="connection-canvas-area" id="connectionCanvas">
+        <svg class="conn-svg" id="connSvg"></svg>
+      </div>
+      <div class="connection-legend">
+        <div class="legend-item"><div class="legend-dot" style="border-color:var(--primary);background:var(--primary-bg)"></div> Selected</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color:var(--success);background:var(--success-bg)"></div> Valid Target</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color:var(--gray-300);background:#fff"></div> Not Applicable</div>
+        <div class="legend-item"><svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="var(--primary)" stroke-width="2" stroke-dasharray="4"/></svg> Connection</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ────── STEP 5: SUMMARY ────── -->
+  <section class="wizard-step" id="step4">
+    <h2 class="step-title">Summary &amp; Approval</h2>
+    <p class="step-desc">Review all onboarded assets before final approval.</p>
+
+    <div class="summary-stats">
+      <div class="stat-card"><div class="stat-num">6</div><div class="stat-label">Total Assets</div></div>
+      <div class="stat-card"><div class="stat-num">6</div><div class="stat-label">Locations Assigned</div></div>
+      <div class="stat-card"><div class="stat-num">4</div><div class="stat-label">Fed-From Links</div></div>
+      <div class="stat-card"><div class="stat-num" id="approvedCount">0</div><div class="stat-label">Approved</div></div>
+    </div>
+
+    <div class="summary-table-wrap">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>Asset</th>
+            <th>Make / Model</th>
+            <th>Serial</th>
+            <th>Location</th>
+            <th>Fed-From</th>
+            <th class="approve-cell">Status</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+    </div>
+
+    <div class="mt-16" style="text-align:right">
+      <button class="btn btn-success" onclick="approveAll()">Approve All Assets</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════ FOOTER NAV ═══════════ -->
+<div class="nav-footer">
+  <div class="nav-footer-inner">
+    <button class="btn btn-secondary" id="btnBack" onclick="prevStep()" disabled>&larr; Back</button>
+    <button class="btn btn-primary" id="btnNext" onclick="nextStep()">Next &rarr;</button>
+  </div>
+</div>
+
+<!-- ═══════════ APPROVAL OVERLAY (hidden) ═══════════ -->
+<div class="overlay hidden" id="approvalOverlay" onclick="this.classList.add('hidden')">
+  <div class="overlay-box" onclick="event.stopPropagation()">
+    <div class="check-circle">&#10003;</div>
+    <h2>All Assets Approved</h2>
+    <p>6 assets have been successfully onboarded into the system. They are now available for scheduling and maintenance tracking.</p>
+    <button class="btn btn-primary" onclick="document.getElementById('approvalOverlay').classList.add('hidden')">Done</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════
+const ASSETS = [
+  { id:'ahu-1', icon:'&#x1F4A8;', type:'Air Handling Unit', make:'Temtrol', model:'CFN-24', serial:'TEM-2024-A1087', confidence:96, location:'', fedFrom:'' },
+  { id:'ahu-2', icon:'&#x1F4A8;', type:'Air Handling Unit', make:'Temtrol', model:'CFN-18', serial:'TEM-2024-A1092', confidence:94, location:'', fedFrom:'' },
+  { id:'ewh-1', icon:'&#x1F525;', type:'Electric Water Heater', make:'A.O. Smith', model:'DEL-40', serial:'AOS-40-88231', confidence:91, location:'', fedFrom:'' },
+  { id:'ewh-2', icon:'&#x1F525;', type:'Electric Water Heater', make:'A.O. Smith', model:'DEL-52', serial:'AOS-52-88247', confidence:89, location:'', fedFrom:'' },
+  { id:'wx-1',  icon:'&#x1F9FA;', type:'Washer-Extractor', make:'B&C Technologies', model:'HE-60', serial:'BCT-HE60-5541', confidence:87, location:'', fedFrom:'' },
+  { id:'ups-1', icon:'&#x26A1;', type:'Uninterruptible Power Supply', make:'Eaton', model:'9PX-6K', serial:'ETN-9PX-220198', confidence:98, location:'', fedFrom:'' },
+];
+
+const PRODUCT_TYPES = [
+  'Air Handling Unit','Electric Water Heater','Washer-Extractor',
+  'Uninterruptible Power Supply','Chiller','Boiler','Pump','Generator','Transformer','Panel Board'
+];
+
+const LOCATIONS = {
+  name:'Fort Bragg Installation', icon:'&#127970;', children:[
+    { name:'Building 1 — Admin', icon:'&#127963;', children:[
+      { name:'Floor 1', icon:'&#x1F4C2;', children:[
+        { name:'Mechanical Room 101', icon:'&#128274;', children:[] },
+        { name:'Electrical Room 102', icon:'&#128274;', children:[] },
+      ]},
+      { name:'Floor 2', icon:'&#x1F4C2;', children:[
+        { name:'Mechanical Room 201', icon:'&#128274;', children:[] },
+      ]},
+    ]},
+    { name:'Building 2 — Barracks', icon:'&#127963;', children:[
+      { name:'Floor 1', icon:'&#x1F4C2;', children:[
+        { name:'Laundry Room 105', icon:'&#128274;', children:[] },
+        { name:'Utility Room 106', icon:'&#128274;', children:[] },
+      ]},
+    ]},
+  ]
+};
+
+// Pre-assign locations for AI suggestions
+const AI_LOCATIONS = {
+  'ahu-1': 'Mechanical Room 101',
+  'ahu-2': 'Mechanical Room 201',
+  'ewh-1': 'Utility Room 106',
+  'ewh-2': 'Utility Room 106',
+  'wx-1':  'Laundry Room 105',
+  'ups-1': 'Electrical Room 102',
+};
+
+// Valid upstream sources for fed-from (domain validation)
+const VALID_FED_FROM = {
+  'ahu-1': ['ups-1'],
+  'ahu-2': ['ups-1'],
+  'ewh-1': ['ups-1'],
+  'ewh-2': ['ups-1'],
+  'wx-1':  ['ups-1','ewh-1'],
+  'ups-1': [],
+};
+
+// Connection node positions (percentages mapped to px later)
+const NODE_POSITIONS = {
+  'ups-1': { x: 50, y: 20 },
+  'ahu-1': { x: 10, y: 70 },
+  'ahu-2': { x: 30, y: 70 },
+  'ewh-1': { x: 50, y: 70 },
+  'ewh-2': { x: 70, y: 70 },
+  'wx-1':  { x: 90, y: 70 },
+};
+
+let currentStep = 0;
+const TOTAL_STEPS = 5;
+let connections = [];
+let selectedSource = null;
+let approvalStates = {};
+ASSETS.forEach(a => { a.location = AI_LOCATIONS[a.id] || ''; approvalStates[a.id] = false; });
+
+// ══════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════
+function goToStep(n) {
+  if (n < 0 || n >= TOTAL_STEPS) return;
+  currentStep = n;
+  document.querySelectorAll('.wizard-step').forEach((el, i) => el.classList.toggle('active', i === n));
+  document.querySelectorAll('.step-indicator').forEach((el, i) => {
+    el.classList.remove('active','completed');
+    if (i < n) el.classList.add('completed');
+    if (i === n) el.classList.add('active');
+  });
+  // progress fill
+  const pct = n / (TOTAL_STEPS - 1) * 100;
+  const fill = document.getElementById('progressFill');
+  const totalW = fill.parentElement.querySelector('.step-indicator:last-child').offsetLeft - fill.parentElement.querySelector('.step-indicator').offsetLeft;
+  fill.style.width = (pct) + '%';
+
+  document.getElementById('btnBack').disabled = (n === 0);
+  const btnNext = document.getElementById('btnNext');
+  if (n === TOTAL_STEPS - 1) {
+    btnNext.innerHTML = 'Finish &#10003;';
+    btnNext.className = 'btn btn-success';
+  } else {
+    btnNext.innerHTML = 'Next &rarr;';
+    btnNext.className = 'btn btn-primary';
+  }
+
+  // rebuild dynamic steps
+  if (n === 2) buildLocationStep();
+  if (n === 3) buildConnectionStep();
+  if (n === 4) buildSummaryStep();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function nextStep() {
+  if (currentStep === TOTAL_STEPS - 1) {
+    approveAll();
+    return;
+  }
+  goToStep(currentStep + 1);
+}
+function prevStep() { goToStep(currentStep - 1); }
+
+// ══════════════════════════════════════
+//  STEP 1: UPLOAD
+// ══════════════════════════════════════
+const sampleFiles = [
+  { name: 'nameplate-ahu-1.jpg', size: '2.4 MB', thumb: '&#x1F4A8;' },
+  { name: 'nameplate-ahu-2.jpg', size: '2.1 MB', thumb: '&#x1F4A8;' },
+  { name: 'water-heater-photos.zip', size: '8.7 MB', thumb: '&#x1F525;' },
+  { name: 'washer-extractor-data.pdf', size: '1.2 MB', thumb: '&#x1F9FA;' },
+  { name: 'ups-eaton-9px.png', size: '3.1 MB', thumb: '&#x26A1;' },
+  { name: 'equipment-schedule.csv', size: '0.4 MB', thumb: '&#128196;' },
+];
+let uploadDone = false;
+function simulateUpload() {
+  if (uploadDone) return;
+  uploadDone = true;
+  const list = document.getElementById('fileList');
+  list.innerHTML = '';
+  sampleFiles.forEach((f, i) => {
+    const el = document.createElement('div');
+    el.className = 'file-item';
+    el.innerHTML = `
+      <div class="file-thumb">${f.thumb}</div>
+      <div class="file-info">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">${f.size}</div>
+      </div>
+      <div class="file-status" id="fstatus${i}"><div class="processing-spinner"></div> Analyzing...</div>
+    `;
+    list.appendChild(el);
+    setTimeout(() => {
+      document.getElementById('fstatus' + i).innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Extracted';
+    }, 800 + i * 500);
+  });
+}
+
+// ══════════════════════════════════════
+//  STEP 2: REVIEW ASSETS (cards)
+// ══════════════════════════════════════
+function buildCards() {
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+  ASSETS.forEach((a, idx) => {
+    const card = document.createElement('div');
+    card.className = 'asset-card';
+    card.id = 'card-' + a.id;
+    const optionsHTML = PRODUCT_TYPES.map(t => `<option value="${t}" ${t===a.type?'selected':''}>${t}</option>`).join('');
+    card.innerHTML = `
+      <input type="checkbox" class="card-select" data-idx="${idx}" onchange="updateSelectedCount()">
+      <div class="card-header">
+        <div class="card-thumb">${a.icon}</div>
+        <div class="card-title-area">
+          <h4>${a.make} ${a.model}</h4>
+          <div class="card-subtitle">
+            <span class="ai-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7L12 16.4 5.7 21l2.3-7-6-4.6h7.6z"/></svg> AI Extracted</span>
+            <span class="confidence-bar"><span class="confidence-fill" style="width:${a.confidence}%"></span></span>
+            <span class="confidence-text">${a.confidence}%</span>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="field-row">
+          <span class="field-label">Type</span>
+          <select class="field-value" onchange="ASSETS[${idx}].type=this.value">${optionsHTML}</select>
+          <span class="field-ai"><span class="ai-badge">AI</span></span>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Make</span>
+          <input class="field-value" value="${a.make}" onchange="ASSETS[${idx}].make=this.value">
+          <span class="field-ai"><span class="ai-badge">AI</span></span>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Model</span>
+          <input class="field-value" value="${a.model}" onchange="ASSETS[${idx}].model=this.value">
+          <span class="field-ai"><span class="ai-badge">AI</span></span>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Serial #</span>
+          <input class="field-value" value="${a.serial}" onchange="ASSETS[${idx}].serial=this.value">
+          <span class="field-ai"><span class="ai-badge">AI</span></span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+function updateSelectedCount() {
+  const checks = document.querySelectorAll('.card-select');
+  let n = 0;
+  checks.forEach((c, i) => {
+    if (c.checked) { n++; document.getElementById('card-' + ASSETS[i].id).classList.add('selected'); }
+    else { document.getElementById('card-' + ASSETS[i].id).classList.remove('selected'); }
+  });
+  document.getElementById('selectedCount').textContent = n;
+}
+function selectAllCards() { document.querySelectorAll('.card-select').forEach(c => c.checked = true); updateSelectedCount(); }
+function deselectAllCards() { document.querySelectorAll('.card-select').forEach(c => c.checked = false); updateSelectedCount(); }
+
+// ══════════════════════════════════════
+//  STEP 3: ASSIGN LOCATIONS
+// ══════════════════════════════════════
+function getAllRooms(node, path) {
+  let rooms = [];
+  const p = path ? path + ' > ' + node.name : node.name;
+  if (!node.children || node.children.length === 0) rooms.push({ name: node.name, path: p });
+  else node.children.forEach(c => rooms.push(...getAllRooms(c, p)));
+  return rooms;
+}
+const allRooms = getAllRooms(LOCATIONS, '');
+
+function buildLocationStep() {
+  // Tree
+  const treePanel = document.getElementById('locationTree');
+  treePanel.innerHTML = '<h3>Location Hierarchy</h3>';
+  treePanel.appendChild(buildTreeNode(LOCATIONS, true));
+
+  // Assets panel
+  const panel = document.getElementById('assetAssignPanel');
+  panel.innerHTML = '<h3>Assets &mdash; Assign to Locations</h3>';
+
+  ASSETS.forEach((a, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--gray-200);border-radius:8px;margin-bottom:8px;background:#fff;flex-wrap:wrap;';
+    const roomOpts = allRooms.map(r => `<option value="${r.name}" ${a.location===r.name?'selected':''}>${r.name}</option>`).join('');
+    row.innerHTML = `
+      <span style="font-size:20px">${a.icon}</span>
+      <span style="font-weight:600;font-size:13px;min-width:120px">${a.make} ${a.model}</span>
+      <select class="loc-dropdown-inline" style="flex:1;min-width:160px;padding:6px 8px;border-radius:6px;font-size:13px;border:1px solid var(--gray-300);"
+        onchange="ASSETS[${idx}].location=this.value; updateTreeBadges();">
+        <option value="">-- Select Location --</option>
+        ${roomOpts}
+      </select>
+      ${a.location ? '<span class="ai-badge" style="font-size:9px;">AI Suggested</span>' : ''}
+    `;
+    panel.appendChild(row);
+  });
+
+  updateTreeBadges();
+}
+
+function buildTreeNode(node, open) {
+  const wrap = document.createElement('div');
+  wrap.className = 'tree-node';
+  const hasChildren = node.children && node.children.length > 0;
+  const item = document.createElement('div');
+  item.className = 'tree-item';
+  item.setAttribute('data-loc', node.name);
+  const assignedCount = ASSETS.filter(a => a.location === node.name).length;
+  item.innerHTML = `
+    <span class="tree-toggle">${hasChildren ? (open ? '&#9660;' : '&#9654;') : ''}</span>
+    <span class="tree-icon">${node.icon}</span>
+    <span>${node.name}</span>
+    ${assignedCount ? `<span class="tree-badge">${assignedCount}</span>` : ''}
+  `;
+  item.onclick = (e) => {
+    e.stopPropagation();
+    if (hasChildren) {
+      const childDiv = wrap.querySelector('.tree-children');
+      if (childDiv) {
+        const vis = childDiv.style.display !== 'none';
+        childDiv.style.display = vis ? 'none' : 'block';
+        item.querySelector('.tree-toggle').innerHTML = vis ? '&#9654;' : '&#9660;';
+      }
+    }
+    document.querySelectorAll('.tree-item').forEach(el => el.classList.remove('active'));
+    item.classList.add('active');
+  };
+  wrap.appendChild(item);
+  if (hasChildren) {
+    const childDiv = document.createElement('div');
+    childDiv.className = 'tree-children';
+    childDiv.style.display = open ? 'block' : 'none';
+    node.children.forEach(c => childDiv.appendChild(buildTreeNode(c, open)));
+    wrap.appendChild(childDiv);
+  }
+  return wrap;
+}
+
+function updateTreeBadges() {
+  document.querySelectorAll('.tree-item').forEach(item => {
+    const loc = item.getAttribute('data-loc');
+    const count = ASSETS.filter(a => a.location === loc).length;
+    const existing = item.querySelector('.tree-badge');
+    if (existing) existing.remove();
+    if (count > 0) {
+      const badge = document.createElement('span');
+      badge.className = 'tree-badge';
+      badge.textContent = count;
+      item.appendChild(badge);
+    }
+  });
+}
+
+// ══════════════════════════════════════
+//  STEP 4: FED-FROM CONNECTIONS
+// ══════════════════════════════════════
+function buildConnectionStep() {
+  const canvas = document.getElementById('connectionCanvas');
+  // Remove old nodes but keep SVG
+  canvas.querySelectorAll('.conn-node').forEach(n => n.remove());
+  const svg = document.getElementById('connSvg');
+  svg.innerHTML = '';
+
+  const cw = canvas.offsetWidth;
+  const ch = Math.max(canvas.offsetHeight, 420);
+
+  ASSETS.forEach(a => {
+    const pos = NODE_POSITIONS[a.id];
+    const node = document.createElement('div');
+    node.className = 'conn-node';
+    node.id = 'cnode-' + a.id;
+    node.style.left = `calc(${pos.x}% - 70px)`;
+    node.style.top = `calc(${pos.y}% - 30px)`;
+
+    const fedLabel = a.fedFrom ? `<div class="node-fed-label">Fed from: ${ASSETS.find(x=>x.id===a.fedFrom)?.make} ${ASSETS.find(x=>x.id===a.fedFrom)?.model}</div>` : '';
+    node.innerHTML = `
+      <div class="node-icon">${a.icon}</div>
+      <div class="node-name">${a.make} ${a.model}</div>
+      <div class="node-type">${a.type}</div>
+      ${fedLabel}
+    `;
+    node.onclick = () => handleNodeClick(a.id);
+    canvas.appendChild(node);
+  });
+
+  redrawConnections();
+}
+
+function handleNodeClick(id) {
+  const instrEl = document.getElementById('connInstructions');
+  if (!selectedSource) {
+    // Select this asset as the one needing a source
+    selectedSource = id;
+    instrEl.textContent = `Selected: ${ASSETS.find(a=>a.id===id).make} ${ASSETS.find(a=>a.id===id).model}. Now click a valid upstream source (highlighted green).`;
+    // Highlight valid targets
+    document.querySelectorAll('.conn-node').forEach(n => {
+      const nid = n.id.replace('cnode-','');
+      n.classList.remove('source-mode','valid-target','invalid-target');
+      if (nid === id) n.classList.add('source-mode');
+      else if (VALID_FED_FROM[id] && VALID_FED_FROM[id].includes(nid)) n.classList.add('valid-target');
+      else n.classList.add('invalid-target');
+    });
+  } else if (id === selectedSource) {
+    // Deselect
+    clearConnectionMode();
+  } else {
+    // Try to connect
+    if (VALID_FED_FROM[selectedSource] && VALID_FED_FROM[selectedSource].includes(id)) {
+      ASSETS.find(a => a.id === selectedSource).fedFrom = id;
+      instrEl.textContent = 'Connection created! Click another asset or proceed.';
+    }
+    clearConnectionMode();
+    buildConnectionStep();
+  }
+}
+
+function clearConnectionMode() {
+  selectedSource = null;
+  document.querySelectorAll('.conn-node').forEach(n => n.classList.remove('source-mode','valid-target','invalid-target'));
+}
+
+function redrawConnections() {
+  const svg = document.getElementById('connSvg');
+  const canvas = document.getElementById('connectionCanvas');
+  svg.innerHTML = '';
+  ASSETS.forEach(a => {
+    if (!a.fedFrom) return;
+    const fromNode = document.getElementById('cnode-' + a.id);
+    const toNode = document.getElementById('cnode-' + a.fedFrom);
+    if (!fromNode || !toNode) return;
+    const cr = canvas.getBoundingClientRect();
+    const fr = fromNode.getBoundingClientRect();
+    const tr = toNode.getBoundingClientRect();
+    const x1 = fr.left - cr.left + fr.width / 2;
+    const y1 = fr.top - cr.top;
+    const x2 = tr.left - cr.left + tr.width / 2;
+    const y2 = tr.top - cr.top + tr.height;
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    line.setAttribute('stroke', 'var(--primary)');
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('stroke-dasharray', '6 3');
+    svg.appendChild(line);
+
+    // Arrow
+    const angle = Math.atan2(y1 - y2, x1 - x2);
+    const ax = x2 + 10 * Math.cos(angle);
+    const ay = y2 + 10 * Math.sin(angle);
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx', x2); circle.setAttribute('cy', y2);
+    circle.setAttribute('r', '4');
+    circle.setAttribute('fill', 'var(--primary)');
+    svg.appendChild(circle);
+  });
+}
+
+// ══════════════════════════════════════
+//  STEP 5: SUMMARY
+// ══════════════════════════════════════
+function buildSummaryStep() {
+  const body = document.getElementById('summaryBody');
+  body.innerHTML = '';
+  let approvedN = 0;
+  ASSETS.forEach(a => {
+    if (approvalStates[a.id]) approvedN++;
+    const fedAsset = a.fedFrom ? ASSETS.find(x => x.id === a.fedFrom) : null;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span style="font-size:16px;margin-right:6px">${a.icon}</span><strong>${a.type}</strong></td>
+      <td>${a.make} / ${a.model}</td>
+      <td style="font-family:monospace;font-size:12px">${a.serial}</td>
+      <td>${a.location ? `<span class="loc-tag">${a.location}</span>` : '<span style="color:var(--danger);font-size:12px">Unassigned</span>'}</td>
+      <td>${fedAsset ? `<span class="conn-tag">${fedAsset.make} ${fedAsset.model}</span>` : '<span style="color:var(--gray-400);font-size:12px">&mdash;</span>'}</td>
+      <td class="approve-cell">
+        <button class="approve-btn ${approvalStates[a.id]?'approved':'pending'}" onclick="toggleApproval('${a.id}', this)">
+          ${approvalStates[a.id] ? '&#10003; Approved' : 'Pending'}
+        </button>
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+  document.getElementById('approvedCount').textContent = approvedN;
+}
+
+function toggleApproval(id, btn) {
+  approvalStates[id] = !approvalStates[id];
+  btn.className = 'approve-btn ' + (approvalStates[id] ? 'approved' : 'pending');
+  btn.innerHTML = approvalStates[id] ? '&#10003; Approved' : 'Pending';
+  let n = 0;
+  Object.values(approvalStates).forEach(v => { if (v) n++; });
+  document.getElementById('approvedCount').textContent = n;
+}
+
+function approveAll() {
+  ASSETS.forEach(a => approvalStates[a.id] = true);
+  buildSummaryStep();
+  document.getElementById('approvalOverlay').classList.remove('hidden');
+}
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+buildCards();
+goToStep(0);
+
+// Pre-set some connections for demo
+ASSETS.find(a => a.id === 'ahu-1').fedFrom = 'ups-1';
+ASSETS.find(a => a.id === 'ahu-2').fedFrom = 'ups-1';
+ASSETS.find(a => a.id === 'ewh-1').fedFrom = 'ups-1';
+ASSETS.find(a => a.id === 'wx-1').fedFrom = 'ups-1';
+</script>
+</body>
+</html>

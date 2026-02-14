@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Critical Asset — Mockup 3: Bulk Table Editor with AI Pre-fill</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --blue-50:#eff6ff;--blue-100:#dbeafe;--blue-200:#bfdbfe;--blue-300:#93c5fd;
+    --blue-400:#60a5fa;--blue-500:#3b82f6;--blue-600:#2563eb;--blue-700:#1d4ed8;
+    --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;
+    --gray-400:#9ca3af;--gray-500:#6b7280;--gray-600:#4b5563;--gray-700:#374151;
+    --gray-800:#1f2937;--gray-900:#111827;
+    --green-50:#f0fdf4;--green-100:#dcfce7;--green-500:#22c55e;--green-600:#16a34a;--green-700:#15803d;
+    --yellow-50:#fefce8;--yellow-100:#fef9c3;--yellow-400:#facc15;--yellow-500:#eab308;--yellow-600:#ca8a04;
+    --red-50:#fef2f2;--red-100:#fee2e2;--red-500:#ef4444;--red-600:#dc2626;
+    --orange-500:#f97316;
+    --radius:8px;--radius-sm:4px;--radius-lg:12px;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.05);--shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+    --shadow-md:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);
+    --shadow-lg:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f0f2f5;color:var(--gray-800);line-height:1.5;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+
+  /* ---- TOP BAR ---- */
+  .top-bar{background:#fff;border-bottom:1px solid var(--gray-200);padding:12px 24px;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+  .top-bar-header{display:flex;align-items:center;justify-content:space-between}
+  .top-bar-header h1{font-size:18px;font-weight:700;color:var(--gray-900)}
+  .top-bar-header h1 span{color:var(--blue-600)}
+  .top-bar-header .subtitle{font-size:12px;color:var(--gray-500);font-weight:400;margin-left:12px}
+  .top-bar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  /* Upload strip */
+  .upload-strip{display:flex;align-items:center;gap:8px;border:2px dashed var(--gray-300);border-radius:var(--radius);padding:6px 14px;cursor:pointer;transition:all .2s;background:var(--gray-50);flex-shrink:0}
+  .upload-strip:hover,.upload-strip.dragover{border-color:var(--blue-400);background:var(--blue-50)}
+  .upload-strip svg{width:18px;height:18px;color:var(--gray-400);flex-shrink:0}
+  .upload-strip span{font-size:13px;color:var(--gray-500);white-space:nowrap}
+  .upload-strip input{display:none}
+
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;border:none;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .btn svg{width:16px;height:16px}
+  .btn-primary{background:var(--blue-600);color:#fff}.btn-primary:hover{background:var(--blue-700)}
+  .btn-secondary{background:#fff;color:var(--gray-700);border:1px solid var(--gray-300)}.btn-secondary:hover{background:var(--gray-50)}
+  .btn-success{background:var(--green-600);color:#fff}.btn-success:hover{background:var(--green-700)}
+  .btn-danger{background:#fff;color:var(--red-600);border:1px solid var(--red-500)}.btn-danger:hover{background:var(--red-50)}
+  .btn-sm{padding:5px 10px;font-size:12px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* AI button loading */
+  .btn-ai .spinner{display:none;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+  .btn-ai.loading .spinner{display:block}
+  .btn-ai.loading .btn-text{display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Search */
+  .search-box{position:relative;flex:1;max-width:280px}
+  .search-box input{width:100%;padding:7px 12px 7px 32px;border:1px solid var(--gray-300);border-radius:var(--radius);font-size:13px;outline:none;transition:border-color .15s}
+  .search-box input:focus{border-color:var(--blue-400);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+  .search-box svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--gray-400)}
+
+  /* ---- MAIN LAYOUT ---- */
+  .main-layout{display:flex;flex:1;overflow:hidden}
+
+  /* ---- TABLE AREA ---- */
+  .table-wrap{flex:1;overflow:auto;background:#fff;position:relative}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:1200px}
+  thead{position:sticky;top:0;z-index:10}
+  thead th{background:var(--gray-50);border-bottom:2px solid var(--gray-200);padding:8px 10px;text-align:left;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--gray-500);white-space:nowrap;user-select:none}
+  thead th.col-num{width:40px;text-align:center}
+  thead th.col-check{width:36px;text-align:center}
+  thead th.col-photo{width:56px}
+  thead th.col-status{width:100px}
+  thead th.col-conf{width:50px;text-align:center}
+  tbody tr{border-bottom:1px solid var(--gray-100);transition:background .1s}
+  tbody tr:hover{background:var(--blue-50)}
+  tbody tr.selected{background:var(--blue-100)}
+  tbody tr.active-row{background:var(--blue-50);box-shadow:inset 3px 0 0 var(--blue-500)}
+  td{padding:6px 10px;vertical-align:middle;position:relative}
+  td.col-num{text-align:center;color:var(--gray-400);font-size:12px}
+  td.col-check{text-align:center}
+  td.col-photo{padding:4px 8px}
+
+  /* Photo thumb */
+  .thumb{width:40px;height:40px;border-radius:var(--radius-sm);background:var(--gray-200);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:10px;color:var(--gray-400)}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb svg{width:20px;height:20px}
+
+  /* Editable cells */
+  td.editable{cursor:text}
+  td.editable:hover{background:rgba(59,130,246,.04);outline:1px solid var(--blue-200);outline-offset:-1px;border-radius:2px}
+  td.editable:focus-within{outline:2px solid var(--blue-500);outline-offset:-2px;border-radius:2px;background:#fff}
+  td.editable .cell-value{min-height:20px;padding:2px 4px;border-radius:2px}
+  td.editable .cell-value:empty::before{content:attr(data-placeholder);color:var(--gray-300)}
+
+  /* Missing / empty cell highlight */
+  td.cell-missing{background:var(--yellow-50)}
+  td.cell-missing .cell-value{background:var(--yellow-100);border-radius:2px}
+
+  /* Status badges */
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+  .badge-approved{background:var(--green-100);color:var(--green-700)}
+  .badge-review{background:var(--yellow-100);color:var(--yellow-600)}
+  .badge-draft{background:var(--gray-100);color:var(--gray-500)}
+
+  /* AI confidence dot */
+  .conf-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .conf-high{background:var(--green-500)}
+  .conf-med{background:var(--yellow-400)}
+  .conf-low{background:var(--red-500)}
+
+  /* Checkbox */
+  .cb{width:16px;height:16px;accent-color:var(--blue-600);cursor:pointer}
+
+  /* Dropdown overlay */
+  .dropdown-cell{position:relative}
+  .dropdown-menu{position:absolute;top:100%;left:0;min-width:220px;max-height:220px;overflow-y:auto;background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);box-shadow:var(--shadow-lg);z-index:100;display:none;padding:4px 0}
+  .dropdown-menu.open{display:block}
+  .dropdown-menu .dd-item{padding:6px 12px;cursor:pointer;font-size:13px;transition:background .1s}
+  .dropdown-menu .dd-item:hover{background:var(--blue-50)}
+  .dropdown-menu .dd-item.active{background:var(--blue-100);font-weight:600}
+  .dropdown-menu .dd-header{padding:4px 12px;font-size:11px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em}
+  .dropdown-menu .dd-indent{padding-left:28px}
+  .dd-trigger{display:flex;align-items:center;gap:4px;cursor:pointer;padding:2px 4px;border-radius:2px}
+  .dd-trigger:hover{background:var(--blue-50)}
+  .dd-trigger svg{width:12px;height:12px;color:var(--gray-400);flex-shrink:0}
+
+  /* ---- BOTTOM BAR ---- */
+  .bottom-bar{background:#fff;border-top:1px solid var(--gray-200);padding:10px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:12px;flex-wrap:wrap}
+  .bulk-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .summary{font-size:13px;color:var(--gray-500)}
+  .summary strong{color:var(--gray-700)}
+  .summary .sep{margin:0 6px;color:var(--gray-300)}
+
+  /* ---- RIGHT SIDEBAR ---- */
+  .sidebar{width:0;overflow:hidden;transition:width .25s ease;background:#fff;border-left:1px solid var(--gray-200);flex-shrink:0;display:flex;flex-direction:column}
+  .sidebar.open{width:360px}
+  .sidebar-inner{width:360px;padding:20px;overflow-y:auto;flex:1}
+  .sidebar-close{position:absolute;top:12px;right:12px;background:none;border:none;cursor:pointer;color:var(--gray-400);padding:4px}
+  .sidebar-close:hover{color:var(--gray-700)}
+  .sidebar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .sidebar-header h3{font-size:15px;font-weight:700}
+  .sidebar-photo{width:100%;aspect-ratio:4/3;background:var(--gray-100);border-radius:var(--radius);margin-bottom:16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .sidebar-photo svg{width:48px;height:48px;color:var(--gray-300)}
+  .sidebar-section{margin-bottom:16px}
+  .sidebar-section h4{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--gray-400);margin-bottom:8px}
+  .sidebar-field{margin-bottom:10px}
+  .sidebar-field label{display:block;font-size:12px;font-weight:500;color:var(--gray-500);margin-bottom:3px}
+  .sidebar-field input,.sidebar-field select{width:100%;padding:7px 10px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;outline:none;transition:border-color .15s}
+  .sidebar-field input:focus,.sidebar-field select:focus{border-color:var(--blue-400);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+
+  /* AI extraction card */
+  .ai-card{background:var(--blue-50);border:1px solid var(--blue-200);border-radius:var(--radius);padding:12px;margin-bottom:16px}
+  .ai-card h4{font-size:12px;font-weight:600;color:var(--blue-700);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .ai-card h4 svg{width:14px;height:14px}
+  .ai-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid var(--blue-100)}
+  .ai-row:last-child{border:none}
+  .ai-row .ai-label{color:var(--blue-600)}
+  .ai-row .ai-val{font-weight:500;color:var(--gray-800)}
+
+  /* Fed-from chain */
+  .chain{display:flex;flex-direction:column;gap:0;margin-top:8px}
+  .chain-node{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);font-size:12px;font-weight:500}
+  .chain-node.current{background:var(--blue-50);border-color:var(--blue-300);color:var(--blue-700)}
+  .chain-arrow{text-align:center;color:var(--gray-300);font-size:16px;line-height:1}
+
+  /* Toast */
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--gray-800);color:#fff;padding:10px 20px;border-radius:var(--radius);font-size:13px;box-shadow:var(--shadow-lg);z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+
+  /* AI fill animation */
+  @keyframes fillFlash{0%{background:var(--blue-100)}100%{background:transparent}}
+  .cell-filled{animation:fillFlash .8s ease-out}
+
+  /* Scrollbar */
+  .table-wrap::-webkit-scrollbar{width:8px;height:8px}
+  .table-wrap::-webkit-scrollbar-track{background:var(--gray-100)}
+  .table-wrap::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:4px}
+  .table-wrap::-webkit-scrollbar-thumb:hover{background:var(--gray-400)}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="top-bar-header">
+    <h1><span>Critical Asset</span> — Equipment Onboarding <span class="subtitle">Mockup 3: Bulk Table Editor with AI Pre-fill</span></h1>
+  </div>
+  <div class="top-bar-actions">
+    <label class="upload-strip" id="uploadStrip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span>Drop nameplate photos or <u>browse</u></span>
+      <input type="file" multiple accept="image/*" id="fileInput">
+    </label>
+    <button class="btn btn-primary btn-ai" id="btnAiFill" onclick="aiFill()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span class="btn-text">Auto-fill with AI</span>
+      <span class="spinner"></span>
+    </button>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Search assets..." id="searchInput" oninput="filterTable()">
+    </div>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main-layout">
+
+  <!-- TABLE -->
+  <div class="table-wrap" id="tableWrap">
+    <table id="assetTable">
+      <thead>
+        <tr>
+          <th class="col-check"><input type="checkbox" class="cb" id="selectAll" onchange="toggleSelectAll(this)"></th>
+          <th class="col-num">#</th>
+          <th class="col-photo">Photo</th>
+          <th>Asset Name</th>
+          <th>Product Type</th>
+          <th>Domain</th>
+          <th>Make</th>
+          <th>Model</th>
+          <th>Serial</th>
+          <th>Location</th>
+          <th>Fed From</th>
+          <th class="col-status">Status</th>
+          <th class="col-conf" title="AI Confidence">AI</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-inner" id="sidebarInner"></div>
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div class="bottom-bar">
+  <div class="bulk-actions">
+    <button class="btn btn-success btn-sm" onclick="approveSelected()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+      Approve Selected
+    </button>
+    <button class="btn btn-secondary btn-sm" onclick="bulkSetLocation()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Set Location for Selected
+    </button>
+    <button class="btn btn-secondary btn-sm" onclick="bulkSetFedFrom()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Set Fed-From for Selected
+    </button>
+    <button class="btn btn-danger btn-sm" onclick="deleteSelected()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+      Delete Selected
+    </button>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="summary" id="summaryBar"></div>
+    <button class="btn btn-success" onclick="approveAllComplete()">Approve All Complete</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- DATA ----
+const PRODUCT_TYPES = [
+  'Air Handling Unit','Boiler','Chiller','Compressor','Condenser','Cooling Tower',
+  'Electric Water Heater','Exhaust Fan','Fire Pump','Generator','Heat Exchanger',
+  'HVAC Split System','Motor Control Center','Panel Board','Pump','RTU',
+  'Switchgear','Transformer','UPS System','VFD','Washer-Extractor'
+];
+
+const DOMAINS = ['Mechanical','Electrical','Plumbing','Fire Protection','Laundry','IT/Data'];
+
+const LOCATIONS = [
+  {label:'Site-A',children:[
+    {label:'Building-1',children:[
+      {label:'Room01'},{label:'Room02'},{label:'Room03'},{label:'Server Room'},
+      {label:'Outdoor Mechanical Area'},{label:'Rooftop'}
+    ]},
+    {label:'Building-2',children:[
+      {label:'Basement'},{label:'Electrical Room'},{label:'Lobby'}
+    ]}
+  ]}
+];
+
+const FED_FROM_OPTIONS = {
+  'Mechanical':['Main Panel A','Sub-Panel B','MCC-1','VFD-1','AHU-1'],
+  'Electrical':['Main Switchgear','Sub-Panel A','Sub-Panel B','MCC-1','Generator-1','UPS-1'],
+  'Plumbing':['Main Water Line','Boiler-1','Water Heater 1','Recirculation Pump'],
+  'Fire Protection':['Fire Pump Panel','Main Switchgear','Jockey Pump'],
+  'Laundry':['Sub-Panel B','Main Panel A','Steam Boiler'],
+  'IT/Data':['UPS-1','Sub-Panel A','Generator-1','Main Switchgear']
+};
+
+let assets = [
+  {id:1,name:'AHU-1',type:'Air Handling Unit',domain:'Mechanical',make:'Temtrol',model:'AHU6',serial:'SN-001',location:'Outdoor Mechanical Area',fedFrom:'Main Panel A',status:'approved',confidence:95},
+  {id:2,name:'AHU-2',type:'Air Handling Unit',domain:'Mechanical',make:'Temtrol',model:'',serial:'',location:'Outdoor Mechanical Area',fedFrom:'Main Panel A',status:'review',confidence:72},
+  {id:3,name:'Water Heater 1',type:'Electric Water Heater',domain:'Plumbing',make:'A.O. Smith',model:'DET-50-210',serial:'SN-101',location:'Room02',fedFrom:'',status:'review',confidence:81},
+  {id:4,name:'Water Heater 2',type:'Electric Water Heater',domain:'Plumbing',make:'A.O. Smith',model:'DET-50-210',serial:'SN-102',location:'',fedFrom:'',status:'review',confidence:68},
+  {id:5,name:'Washer-Extractor',type:'Washer-Extractor',domain:'Laundry',make:'B&C Technologies',model:'B@3',serial:'',location:'Room01',fedFrom:'',status:'review',confidence:75},
+  {id:6,name:'UPS-1',type:'UPS System',domain:'Electrical',make:'Eaton',model:'',serial:'',location:'Server Room',fedFrom:'Sub-Panel A',status:'approved',confidence:88}
+];
+
+let selectedIds = new Set();
+let activeRowId = null;
+let openDropdown = null;
+
+// ---- RENDER TABLE ----
+function renderTable(){
+  const tbody = document.getElementById('tableBody');
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = assets.filter(a=>{
+    if(!q) return true;
+    return [a.name,a.type,a.domain,a.make,a.model,a.serial,a.location,a.fedFrom]
+      .some(v=>(v||'').toLowerCase().includes(q));
+  });
+  tbody.innerHTML = filtered.map((a,i)=>{
+    const sel = selectedIds.has(a.id);
+    const active = activeRowId===a.id;
+    const missingFields = ['model','serial','location','fedFrom'].filter(f=>!a[f]);
+    return `<tr data-id="${a.id}" class="${sel?'selected':''} ${active?'active-row':''}" onclick="onRowClick(event,${a.id})">
+      <td class="col-check"><input type="checkbox" class="cb" ${sel?'checked':''} onchange="toggleSelect(${a.id},this)" onclick="event.stopPropagation()"></td>
+      <td class="col-num">${i+1}</td>
+      <td class="col-photo"><div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div></td>
+      <td class="editable" data-field="name" data-id="${a.id}"><div class="cell-value" contenteditable="true" onblur="onCellEdit(this,${a.id},'name')" onkeydown="cellKeydown(event)">${esc(a.name)}</div></td>
+      <td class="dropdown-cell" data-field="type" data-id="${a.id}"><div class="dd-trigger" onclick="event.stopPropagation();openTypeDropdown(this,${a.id})">${esc(a.type)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></td>
+      <td class="dropdown-cell" data-field="domain" data-id="${a.id}"><div class="dd-trigger" onclick="event.stopPropagation();openDomainDropdown(this,${a.id})">${esc(a.domain)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></td>
+      <td class="editable" data-field="make" data-id="${a.id}"><div class="cell-value" contenteditable="true" onblur="onCellEdit(this,${a.id},'make')" onkeydown="cellKeydown(event)">${esc(a.make)}</div></td>
+      <td class="editable ${!a.model?'cell-missing':''}" data-field="model" data-id="${a.id}"><div class="cell-value" contenteditable="true" data-placeholder="—" onblur="onCellEdit(this,${a.id},'model')" onkeydown="cellKeydown(event)">${esc(a.model)}</div></td>
+      <td class="editable ${!a.serial?'cell-missing':''}" data-field="serial" data-id="${a.id}"><div class="cell-value" contenteditable="true" data-placeholder="—" onblur="onCellEdit(this,${a.id},'serial')" onkeydown="cellKeydown(event)">${esc(a.serial)}</div></td>
+      <td class="dropdown-cell ${!a.location?'cell-missing':''}" data-field="location" data-id="${a.id}"><div class="dd-trigger" onclick="event.stopPropagation();openLocationDropdown(this,${a.id})">${a.location?esc(a.location):'<span style="color:var(--gray-300)">—</span>'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></td>
+      <td class="dropdown-cell ${!a.fedFrom?'cell-missing':''}" data-field="fedFrom" data-id="${a.id}"><div class="dd-trigger" onclick="event.stopPropagation();openFedFromDropdown(this,${a.id})">${a.fedFrom?esc(a.fedFrom):'<span style="color:var(--gray-300)">—</span>'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></td>
+      <td class="col-status">${statusBadge(a.status)}</td>
+      <td class="col-conf" title="AI Confidence: ${a.confidence}%"><span class="conf-dot ${a.confidence>=90?'conf-high':a.confidence>=70?'conf-med':'conf-low'}"></span></td>
+    </tr>`;
+  }).join('');
+  updateSummary();
+}
+
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function statusBadge(s){
+  if(s==='approved') return '<span class="badge badge-approved">&#10003; Approved</span>';
+  if(s==='review') return '<span class="badge badge-review">&#9888; Review</span>';
+  return '<span class="badge badge-draft">Draft</span>';
+}
+
+function updateSummary(){
+  const total=assets.length;
+  const approved=assets.filter(a=>a.status==='approved').length;
+  const review=assets.filter(a=>a.status==='review').length;
+  const missing=assets.filter(a=>!a.model||!a.serial||!a.location||!a.fedFrom).length;
+  document.getElementById('summaryBar').innerHTML=
+    `<strong>${total} assets</strong><span class="sep">|</span>${approved} approved<span class="sep">|</span>${review} need review<span class="sep">|</span>${missing} missing details`;
+}
+
+// ---- CELL EDITING ----
+function onCellEdit(el,id,field){
+  const a=assets.find(x=>x.id===id);
+  if(a){a[field]=el.textContent.trim();}
+  renderTable();
+  if(activeRowId===id) renderSidebar(id);
+}
+function cellKeydown(e){
+  if(e.key==='Enter'){e.preventDefault();e.target.blur();}
+  if(e.key==='Escape'){e.target.blur();}
+}
+
+// ---- DROPDOWNS ----
+function closeAllDropdowns(){
+  document.querySelectorAll('.dropdown-menu').forEach(d=>d.remove());
+  openDropdown=null;
+}
+document.addEventListener('click',()=>closeAllDropdowns());
+
+function showDropdown(anchor,items,onSelect){
+  closeAllDropdowns();
+  const menu=document.createElement('div');
+  menu.className='dropdown-menu open';
+  menu.innerHTML=items;
+  menu.addEventListener('click',e=>{
+    const item=e.target.closest('.dd-item');
+    if(item){onSelect(item.dataset.value);closeAllDropdowns();}
+  });
+  anchor.parentElement.appendChild(menu);
+  openDropdown=menu;
+  // Position check
+  const rect=menu.getBoundingClientRect();
+  if(rect.bottom>window.innerHeight){menu.style.top='auto';menu.style.bottom='100%';}
+}
+
+function openTypeDropdown(anchor,id){
+  const a=assets.find(x=>x.id===id);
+  const items=PRODUCT_TYPES.map(t=>`<div class="dd-item ${a.type===t?'active':''}" data-value="${esc(t)}">${esc(t)}</div>`).join('');
+  showDropdown(anchor,items,val=>{a.type=val;renderTable();if(activeRowId===id)renderSidebar(id);});
+}
+function openDomainDropdown(anchor,id){
+  const a=assets.find(x=>x.id===id);
+  const items=DOMAINS.map(d=>`<div class="dd-item ${a.domain===d?'active':''}" data-value="${esc(d)}">${esc(d)}</div>`).join('');
+  showDropdown(anchor,items,val=>{a.domain=val;a.fedFrom='';renderTable();if(activeRowId===id)renderSidebar(id);});
+}
+function openLocationDropdown(anchor,id){
+  const a=assets.find(x=>x.id===id);
+  let items='';
+  LOCATIONS.forEach(site=>{
+    items+=`<div class="dd-header">${esc(site.label)}</div>`;
+    site.children.forEach(bldg=>{
+      items+=`<div class="dd-header dd-indent" style="padding-left:20px">${esc(bldg.label)}</div>`;
+      bldg.children.forEach(room=>{
+        const full=room.label;
+        const display=`${site.label} > ${bldg.label} > ${room.label}`;
+        items+=`<div class="dd-item ${a.location===full?'active':''}" data-value="${esc(full)}" style="padding-left:36px">${esc(display)}</div>`;
+      });
+    });
+  });
+  showDropdown(anchor,items,val=>{a.location=val;renderTable();if(activeRowId===id)renderSidebar(id);});
+}
+function openFedFromDropdown(anchor,id){
+  const a=assets.find(x=>x.id===id);
+  const domain=a.domain||'Mechanical';
+  const opts=FED_FROM_OPTIONS[domain]||[];
+  let items=`<div class="dd-header">${esc(domain)} upstream</div>`;
+  items+=opts.map(o=>`<div class="dd-item ${a.fedFrom===o?'active':''}" data-value="${esc(o)}">${esc(o)}</div>`).join('');
+  if(!opts.length) items+=`<div class="dd-item" style="color:var(--gray-400);pointer-events:none">No options for this domain</div>`;
+  showDropdown(anchor,items,val=>{a.fedFrom=val;renderTable();if(activeRowId===id)renderSidebar(id);});
+}
+
+// ---- ROW SELECTION ----
+function toggleSelect(id,cb){
+  if(cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+  renderTable();
+}
+function toggleSelectAll(cb){
+  if(cb.checked) assets.forEach(a=>selectedIds.add(a.id)); else selectedIds.clear();
+  renderTable();
+}
+
+// ---- ROW CLICK -> SIDEBAR ----
+function onRowClick(e,id){
+  if(e.target.closest('.cb')||e.target.closest('.dd-trigger')||e.target.closest('[contenteditable]')) return;
+  activeRowId = activeRowId===id ? null : id;
+  if(activeRowId){
+    document.getElementById('sidebar').classList.add('open');
+    renderSidebar(id);
+  } else {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+  renderTable();
+}
+
+function renderSidebar(id){
+  const a=assets.find(x=>x.id===id);
+  if(!a) return;
+  const domain=a.domain||'Mechanical';
+  const fedOpts=FED_FROM_OPTIONS[domain]||[];
+  const locOpts=[];
+  LOCATIONS.forEach(s=>s.children.forEach(b=>b.children.forEach(r=>locOpts.push(r.label))));
+
+  document.getElementById('sidebarInner').innerHTML=`
+    <div class="sidebar-header">
+      <h3>${esc(a.name)}</h3>
+      <button class="btn btn-sm btn-secondary" onclick="closeSidebar()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sidebar-photo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    </div>
+    <div class="ai-card">
+      <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg> AI Extraction Details</h4>
+      <div class="ai-row"><span class="ai-label">Confidence</span><span class="ai-val">${a.confidence}%</span></div>
+      <div class="ai-row"><span class="ai-label">Source</span><span class="ai-val">Nameplate OCR</span></div>
+      <div class="ai-row"><span class="ai-label">Detected Make</span><span class="ai-val">${esc(a.make)||'—'}</span></div>
+      <div class="ai-row"><span class="ai-label">Detected Model</span><span class="ai-val">${esc(a.model)||'—'}</span></div>
+    </div>
+    <div class="sidebar-section">
+      <h4>Edit Asset</h4>
+      <div class="sidebar-field"><label>Asset Name</label><input value="${esc(a.name)}" onchange="sidebarEdit(${id},'name',this.value)"></div>
+      <div class="sidebar-field"><label>Product Type</label>
+        <select onchange="sidebarEdit(${id},'type',this.value)">${PRODUCT_TYPES.map(t=>`<option ${a.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select>
+      </div>
+      <div class="sidebar-field"><label>Domain</label>
+        <select onchange="sidebarEdit(${id},'domain',this.value);this.closest('.sidebar-inner').querySelector('[data-fedselect]').innerHTML=buildFedOpts(${id})">${DOMAINS.map(d=>`<option ${a.domain===d?'selected':''}>${esc(d)}</option>`).join('')}</select>
+      </div>
+      <div class="sidebar-field"><label>Make</label><input value="${esc(a.make)}" onchange="sidebarEdit(${id},'make',this.value)"></div>
+      <div class="sidebar-field"><label>Model</label><input value="${esc(a.model)}" onchange="sidebarEdit(${id},'model',this.value)"></div>
+      <div class="sidebar-field"><label>Serial</label><input value="${esc(a.serial)}" onchange="sidebarEdit(${id},'serial',this.value)"></div>
+      <div class="sidebar-field"><label>Location</label>
+        <select onchange="sidebarEdit(${id},'location',this.value)"><option value="">— Select —</option>${locOpts.map(l=>`<option ${a.location===l?'selected':''}>${esc(l)}</option>`).join('')}</select>
+      </div>
+      <div class="sidebar-field"><label>Fed From</label>
+        <select data-fedselect onchange="sidebarEdit(${id},'fedFrom',this.value)"><option value="">— Select —</option>${fedOpts.map(f=>`<option ${a.fedFrom===f?'selected':''}>${esc(f)}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <h4>Power / Feed Chain</h4>
+      ${buildChain(a)}
+    </div>
+  `;
+}
+
+function buildFedOpts(id){
+  const a=assets.find(x=>x.id===id);
+  const opts=FED_FROM_OPTIONS[a.domain||'Mechanical']||[];
+  return `<option value="">— Select —</option>`+opts.map(f=>`<option ${a.fedFrom===f?'selected':''}>${esc(f)}</option>`).join('');
+}
+
+function buildChain(a){
+  if(!a.fedFrom) return '<div style="font-size:12px;color:var(--gray-400)">No upstream connection set</div>';
+  return `<div class="chain">
+    <div class="chain-node">${esc(a.fedFrom)}</div>
+    <div class="chain-arrow">&#8595;</div>
+    <div class="chain-node current">${esc(a.name)}</div>
+  </div>`;
+}
+
+function sidebarEdit(id,field,val){
+  const a=assets.find(x=>x.id===id);
+  if(a){a[field]=val;}
+  renderTable();
+  // re-render sidebar to reflect changes (like fed-from chain)
+  renderSidebar(id);
+}
+function closeSidebar(){
+  activeRowId=null;
+  document.getElementById('sidebar').classList.remove('open');
+  renderTable();
+}
+
+// ---- BULK ACTIONS ----
+function approveSelected(){
+  if(!selectedIds.size){toast('Select rows first');return;}
+  assets.forEach(a=>{if(selectedIds.has(a.id))a.status='approved';});
+  toast(`Approved ${selectedIds.size} asset(s)`);
+  selectedIds.clear();
+  renderTable();
+}
+function bulkSetLocation(){
+  if(!selectedIds.size){toast('Select rows first');return;}
+  const loc=prompt('Enter location (e.g. Room01, Server Room):');
+  if(!loc) return;
+  assets.forEach(a=>{if(selectedIds.has(a.id))a.location=loc;});
+  toast(`Set location for ${selectedIds.size} asset(s)`);
+  renderTable();
+}
+function bulkSetFedFrom(){
+  if(!selectedIds.size){toast('Select rows first');return;}
+  const ff=prompt('Enter fed-from source:');
+  if(!ff) return;
+  assets.forEach(a=>{if(selectedIds.has(a.id))a.fedFrom=ff;});
+  toast(`Set fed-from for ${selectedIds.size} asset(s)`);
+  renderTable();
+}
+function deleteSelected(){
+  if(!selectedIds.size){toast('Select rows first');return;}
+  if(!confirm(`Delete ${selectedIds.size} asset(s)?`)) return;
+  assets=assets.filter(a=>!selectedIds.has(a.id));
+  selectedIds.clear();
+  toast('Deleted selected assets');
+  renderTable();
+}
+function approveAllComplete(){
+  let count=0;
+  assets.forEach(a=>{
+    if(a.model&&a.serial&&a.location&&a.fedFrom&&a.status!=='approved'){
+      a.status='approved';count++;
+    }
+  });
+  if(count) toast(`Approved ${count} complete asset(s)`);
+  else toast('No complete assets to approve');
+  renderTable();
+}
+
+// ---- SEARCH / FILTER ----
+function filterTable(){renderTable();}
+
+// ---- AI FILL ----
+function aiFill(){
+  const btn=document.getElementById('btnAiFill');
+  btn.classList.add('loading');
+  btn.disabled=true;
+  setTimeout(()=>{
+    // Fill in missing data
+    const fills={
+      2:{model:'AHU6-B',serial:'SN-002'},
+      3:{fedFrom:'Main Water Line'},
+      4:{location:'Room02',fedFrom:'Main Water Line'},
+      5:{serial:'SN-201',fedFrom:'Sub-Panel B'},
+      6:{model:'9PX3000RT',serial:'SN-301'}
+    };
+    Object.entries(fills).forEach(([id,data])=>{
+      const a=assets.find(x=>x.id===+id);
+      if(a) Object.assign(a,data);
+    });
+    btn.classList.remove('loading');
+    btn.disabled=false;
+    renderTable();
+    toast('AI auto-filled 8 fields across 5 assets');
+    // Flash filled cells
+    setTimeout(()=>{
+      document.querySelectorAll('td.editable .cell-value, td.dropdown-cell .dd-trigger').forEach(el=>{
+        el.classList.add('cell-filled');
+        setTimeout(()=>el.classList.remove('cell-filled'),1000);
+      });
+    },50);
+  },2200);
+}
+
+// ---- UPLOAD STRIP ----
+const uploadStrip=document.getElementById('uploadStrip');
+uploadStrip.addEventListener('dragover',e=>{e.preventDefault();uploadStrip.classList.add('dragover');});
+uploadStrip.addEventListener('dragleave',()=>uploadStrip.classList.remove('dragover'));
+uploadStrip.addEventListener('drop',e=>{e.preventDefault();uploadStrip.classList.remove('dragover');toast(`Received ${e.dataTransfer.files.length} file(s) — processing...`);});
+document.getElementById('fileInput').addEventListener('change',e=>{
+  if(e.target.files.length) toast(`Received ${e.target.files.length} file(s) — processing...`);
+});
+
+// ---- TOAST ----
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ---- INIT ----
+renderTable();
+</script>
+</body>
+</html>
